@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>PrintForge Legacy</title><style>*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#0a0a0a;color:#fff}
+header{padding:22px;border-bottom:3px solid #e10600;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+h1{margin:0;font-size:34px;letter-spacing:1px}h1 span{color:#e10600}.sub{color:#bbb}
+main{max-width:1100px;margin:auto;padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+.card{background:#151515;border:1px solid #333;border-radius:14px;padding:18px}
+label{display:block;margin:14px 0 6px;color:#ddd}input[type=range]{width:100%;accent-color:#e10600}
+select,button{background:#222;color:#fff;border:1px solid #555;border-radius:9px;padding:11px 14px;font-size:16px;cursor:pointer}
+button.red{background:#e10600;border-color:#e10600;font-weight:bold}button.on{border-color:#e10600;color:#ff5a4d}
+.big{font-size:30px;font-weight:bold}.red{color:#ff3b2f}.muted{color:#aaa;line-height:1.5}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #333;padding:9px;text-align:left}
+svg{width:100%;height:auto;background:#0d0d0d;border:1px solid #333;border-radius:12px}
+footer{text-align:center;color:#888;padding:22px}.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+pre{background:#000;border:1px solid #333;padding:14px;overflow:auto;border-radius:10px;color:#9f9}
+</style></head>
+<body><header><div><h1>PrintForge <span>Legacy</span></h1><div class="sub">3D printer design studio — parametric STL generator</div></div><div class="red"><b>LEGACY</b></div></header>
+<main><section class="card"><h2>Design</h2><select id="kind">
+<option value="box">Storage box</option><option value="holder">Controller holder</option></select>
+<label>Width <b id="wV"></b> mm</label><input id="w" type="range" min="60" max="220" value="140">
+<label>Depth <b id="dV"></b> mm</label><input id="d" type="range" min="50" max="180" value="100">
+<label>Height <b id="hV"></b> mm</label><input id="h" type="range" min="25" max="160" value="70">
+<label>Wall <b id="tV"></b> mm</label><input id="t" type="range" min="2" max="6" value="3">
+<div class="row"><button class="red" id="dl">DOWNLOAD STL</button></div></section>
+<section class="card"><h2>Preview + estimate</h2><svg viewBox="0 0 400 260">
+<rect id="pv" x="80" y="70" width="240" height="140" fill="none" stroke="#e10600" stroke-width="7"/>
+<rect id="pv2" x="105" y="95" width="190" height="90" fill="none" stroke="#fff" stroke-width="3"/></svg>
+<p class="big" id="est"></p><p class="muted" id="est2"></p></section>
+<section class="card"><h2>Slicer settings</h2><table>
+<tr><td>Layer</td><td>0.20 mm</td></tr><tr><td>Walls</td><td>3</td></tr>
+<tr><td>Infill</td><td>20% grid</td></tr><tr><td>Supports</td><td>None for box</td></tr>
+<tr><td>Brim</td><td>5 mm if corners lift</td></tr></table></section>
+<section class="card"><h2>Blender</h2><p class="muted">Import STL, edit shape, export STL.
+Keep wall 2 mm or more so print is strong.</p></section></main><footer>Built for learning. Professional legacy style.</footer>
+<script>function tri(a,b,c){const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(x=>x/l);
+const f=p=>p.map(x=>x.toFixed(2)).join(' ');
+return ` facet normal ${f(n)}\n  outer loop\n   vertex ${f(a)}\n   vertex ${f(b)}\n   vertex ${f(c)}\n  endloop\n endfacet\n`;}
+function box(x,y,z,w,d,h){const p=[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z],[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]];
+const F=[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[2,3,7],[2,7,6],[1,2,6],[1,6,5],[3,0,4],[3,4,7]];
+return F.map(f=>tri(p[f[0]],p[f[1]],p[f[2]])).join('');}
+function downloadSTL(name,body){const s='solid '+name+'\n'+body+'endsolid '+name+'\n';
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'model/stl'}));a.download=name+'.stl';a.click();}
+const $=id=>document.getElementById(id);
+function upd(){['w','d','h','t'].forEach(i=>$(i+'V').textContent=$(i).value);
+const w=+$('w').value,d=+$('d').value,h=+$('h').value,t=+$('t').value;
+const vol=(w*d*h-(w-2*t)*(d-2*t)*(h-t))/1000,grams=vol*1.24*0.55;
+$('est').textContent=Math.round(grams)+' g filament';
+$('est2').textContent='About '+(grams/9).toFixed(1)+' hours print · $'+(grams*0.02).toFixed(2)+' filament';
+$('pv').setAttribute('width',w*1.4);$('pv').setAttribute('height',h*1.4);}
+document.querySelectorAll('input,select').forEach(i=>i.oninput=upd);upd();
+$('dl').onclick=()=>{const w=+$('w').value,d=+$('d').value,h=+$('h').value,t=+$('t').value;let b='';
+b+=box(-w/2,-d/2,0,w,d,t);
+b+=box(-w/2,-d/2,t,w,t,h-t);b+=box(-w/2,d/2-t,t,w,t,h-t);
+b+=box(-w/2,-d/2,t,t,d,h-t);b+=box(w/2-t,-d/2,t,t,d,h-t);
+if($('kind').value==='holder'){b+=box(-w/2,-t/2,t,w,t,h*0.6);}
+downloadSTL('printforge-'+$('kind').value,b);};</script></body></html>
